@@ -1,0 +1,9 @@
+<Project Sdk="WixToolset.Sdk/6.0.2">
+  <PropertyGroup>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <OutputName>ExcelMerge-Setup-x64</OutputName>
+    <!-- The fixed per-user installation directory is intentional. -->
+    <SuppressIces>ICE91</SuppressIces>
+    <DefineConstants>$(DefineConstants);AppDirectory=$(MSBuildProjectDirectory)\..\artifacts\app-win-x64</DefineConstants>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,67 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <?define ShellClass = "{8D556655-8654-4D34-8B92-68A3AF659E98}" ?>
+  <?define InstallationShellClass = "{BC3026D7-8A71-456F-ACE1-329595E4C69F}" ?>
+  <Package Name="融合 Excel" Manufacturer="Excel Merge" Language="2052" Codepage="936"
+           Version="0.3.0" UpgradeCode="7A5F7C6A-1128-44A4-93C2-A73624E38D66" Scope="perUser">
+    <MajorUpgrade DowngradeErrorMessage="已安装较新版本的融合 Excel。" />
+    <MediaTemplate EmbedCab="yes" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="InstallDir" Name="ExcelMerge">
+        <Component Id="ExplorerIntegration" Guid="97913D81-1DD4-4A85-8F46-8C1E48BE4C92">
+            <File Id="MergeExe" Source="$(var.AppDirectory)\ExcelMerge.exe" />
+            <File Source="$(var.AppDirectory)\ExcelMerge.exe.config" />
+            <File Source="$(var.AppDirectory)\ClosedXML.dll" />
+            <File Source="$(var.AppDirectory)\ClosedXML.Parser.dll" />
+            <File Source="$(var.AppDirectory)\DocumentFormat.OpenXml.dll" />
+            <File Source="$(var.AppDirectory)\DocumentFormat.OpenXml.Framework.dll" />
+            <File Source="$(var.AppDirectory)\ExcelDataReader.dll" />
+            <File Source="$(var.AppDirectory)\ExcelNumberFormat.dll" />
+            <File Source="$(var.AppDirectory)\Microsoft.Bcl.HashCode.dll" />
+            <File Source="$(var.AppDirectory)\RBush.dll" />
+            <File Source="$(var.AppDirectory)\SixLabors.Fonts.dll" />
+            <File Source="$(var.AppDirectory)\System.Buffers.dll" />
+            <File Source="$(var.AppDirectory)\System.Memory.dll" />
+            <File Source="$(var.AppDirectory)\System.Numerics.Vectors.dll" />
+            <File Source="$(var.AppDirectory)\System.Runtime.CompilerServices.Unsafe.dll" />
+            <File Source="$(var.AppDirectory)\System.ValueTuple.dll" />
+            <File Source="ThirdPartyNotices.txt" />
+            <RegistryKey Root="HKCU" Key="Software\Classes\*\shell\ExcelMerge.Combine">
+              <RegistryValue Name="MUIVerb" Value="融合 Excel" Type="string" KeyPath="yes" />
+              <RegistryValue Name="MultiSelectModel" Value="Player" Type="string" />
+              <RegistryValue Name="NeverDefault" Value="" Type="string" />
+              <RegistryValue Name="AppliesTo" Type="string" Value="System.FileExtension:=&quot;.xls&quot; OR System.FileExtension:=&quot;.xlsx&quot; OR System.FileExtension:=&quot;.csv&quot; OR System.FileExtension:=&quot;.cvs&quot; OR System.FileExtension:=&quot;.tsv&quot;" />
+              <RegistryKey Key="DropTarget">
+                <RegistryValue Name="CLSID" Value="$(var.ShellClass)" Type="string" />
+              </RegistryKey>
+            </RegistryKey>
+            <RegistryKey Root="HKCU" Key="Software\Classes\CLSID\$(var.ShellClass)\LocalServer32">
+              <RegistryValue Value="&quot;[#MergeExe]&quot;" Type="string" />
+            </RegistryKey>
+            <RegistryKey Root="HKCU" Key="Software\Classes\*\shell\ExcelMerge.InstallationDrawing">
+              <RegistryValue Name="MUIVerb" Value="融合 Excel（安装图版）" Type="string" />
+              <RegistryValue Name="MultiSelectModel" Value="Player" Type="string" />
+              <RegistryValue Name="NeverDefault" Value="" Type="string" />
+              <RegistryValue Name="AppliesTo" Type="string" Value="System.FileExtension:=&quot;.xls&quot; OR System.FileExtension:=&quot;.xlsx&quot; OR System.FileExtension:=&quot;.csv&quot; OR System.FileExtension:=&quot;.cvs&quot; OR System.FileExtension:=&quot;.tsv&quot;" />
+              <RegistryKey Key="DropTarget">
+                <RegistryValue Name="CLSID" Value="$(var.InstallationShellClass)" Type="string" />
+              </RegistryKey>
+            </RegistryKey>
+            <RegistryKey Root="HKCU" Key="Software\Classes\CLSID\$(var.InstallationShellClass)\LocalServer32">
+              <RegistryValue Value="&quot;[#MergeExe]&quot;" Type="string" />
+            </RegistryKey>
+            <RemoveFolder Id="RemoveInstallDir" On="uninstall" />
+        </Component>
+      </Directory>
+    </StandardDirectory>
+
+    <Feature Id="ExcelMerge">
+      <ComponentRef Id="ExplorerIntegration" />
+    </Feature>
+
+    <CustomAction Id="RefreshExplorer" FileRef="MergeExe" ExeCommand="--refresh-shell" Execute="immediate" Return="ignore" />
+    <InstallExecuteSequence>
+      <Custom Action="RefreshExplorer" After="InstallFinalize" Condition="NOT REMOVE" />
+    </InstallExecuteSequence>
+  </Package>
+</Wix>
