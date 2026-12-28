@@ -13,9 +13,16 @@ internal static class WorkbookMerger
     private const int MaxRows = 1_048_576;
     private const int MaxColumns = 16_384;
     private const int MaxSheetNameLength = 31;
+    private const int InstallationNameColumn = 2;
+    private const string AccessoriesSheetName = "配件";
     private static readonly string[] InstallationHeaders = { "序号", "编号", "名称", "规格", "特殊说明" };
     private static readonly double[] InstallationWidths = { 6, 18, 63, 77, 40 };
     private static readonly char[] NameSeparators = { '/', '／' };
+    private static readonly HashSet<string> AccessoryNames = new(StringComparer.Ordinal)
+    {
+        "化学螺栓组", "长尾夹", "灌浆模板", "植筋胶药剂", "六角头螺栓组", "大垫圈",
+        "六角头螺栓", "平垫圈", "弹簧垫圈", "1型六角螺母", "焊材",
+    };
 
     public static string[] GetSources(IEnumerable<string> paths)
     {
@@ -76,8 +83,10 @@ internal static class WorkbookMerger
             throw new IOException("目标文件已存在，请换一个文件名。");
 
         using var workbook = new XLWorkbook();
+        var isInstallation = mode == MergeMode.InstallationDrawing;
         var groups = new Dictionary<string, SheetGroup>(StringComparer.Ordinal);
         var sheetNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        SheetGroup? accessories = null;
         var usedSheets = 0;
         var emptySheets = 0;
         long dataRows = 0;
@@ -92,23 +101,27 @@ internal static class WorkbookMerger
 
             if (!groups.TryGetValue(sheet.HeaderKey, out var group))
             {
-                var output = workbook.AddWorksheet(UniqueSheetName(worksheet.Name, sheetNames));
-                WriteRow(output, 1, sheet.Header);
-                output.SheetView.FreezeRows(1);
-                if (mode == MergeMode.InstallationDrawing)
-                {
-                    for (var column = 0; column < InstallationWidths.Length; column++)
-                        output.Column(column + 1).Width = InstallationWidths[column];
-                }
-                group = new SheetGroup(output);
+                var name = UniqueSheetName(worksheet.Name, sheetNames);
+                group = CreateOutputSheet(workbook, name, sheet.Header, isInstallation);
                 groups.Add(sheet.HeaderKey, group);
             }
 
-            if ((long)group.NextRow + sheet.Rows.Count - 1 > MaxRows)
-                throw new InvalidDataException($"输出工作表「{group.Worksheet.Name}」超过 Excel 的 {MaxRows:N0} 行上限（含标题）。");
-
             foreach (var row in sheet.Rows)
-                WriteRow(group.Worksheet, group.NextRow++, row);
+            {
+                var target = group;
+                if (isInstallation && IsAccessory(row))
+                {
+                    if (accessories is null)
+                    {
+                        if (group.Worksheet.Name == AccessoriesSheetName)
+                            group.Worksheet.Name = UniqueSheetName("安装图", sheetNames);
+                        sheetNames.Add(AccessoriesSheetName);
+                        accessories = CreateOutputSheet(workbook, AccessoriesSheetName, sheet.Header, isInstallation);
+                    }
+                    target = accessories;
+                }
+                target.AppendRow(row);
+            }
 
             usedSheets++;
             dataRows += sheet.Rows.Count;
@@ -118,7 +131,23 @@ internal static class WorkbookMerger
             throw new InvalidDataException("选中的文件没有可合并的工作表。");
 
         SaveNewWorkbook(workbook, destination);
-        return new MergeResult(usedSheets, groups.Count, emptySheets, dataRows);
+        return new MergeResult(usedSheets, workbook.Worksheets.Count, emptySheets, dataRows);
+    }
+
+    private static bool IsAccessory(List<SourceCell> row) => row.Any(cell =>
+        cell.Column == InstallationNameColumn && cell.Value is string name && AccessoryNames.Contains(name.Trim()));
+
+    private static SheetGroup CreateOutputSheet(XLWorkbook workbook, string name, List<SourceCell> header, bool isInstallation)
+    {
+        var output = workbook.AddWorksheet(name);
+        WriteRow(output, 1, header);
+        output.SheetView.FreezeRows(1);
+        if (isInstallation)
+        {
+            for (var column = 0; column < InstallationWidths.Length; column++)
+                output.Column(column + 1).Width = InstallationWidths[column];
+        }
+        return new SheetGroup(output);
     }
 
     private static IEnumerable<(SourceWorksheet Worksheet, SourceSheet? Sheet)> ReadSelection(IReadOnlyList<SourceWorksheet> selection, MergeMode mode)
@@ -235,7 +264,7 @@ internal static class WorkbookMerger
             if (value is null or "")
                 continue;
 
-            if (installationColumns is not null && column == 2 && value is string name)
+            if (installationColumns is not null && column == InstallationNameColumn && value is string name)
             {
                 var separator = name.IndexOfAny(NameSeparators);
                 if (separator >= 0)
@@ -422,10 +451,17 @@ internal static class WorkbookMerger
 
     private sealed class SheetGroup
     {
+        private int nextRow = 2;
         public IXLWorksheet Worksheet { get; }
-        public int NextRow { get; set; } = 2;
 
         public SheetGroup(IXLWorksheet worksheet) => Worksheet = worksheet;
+
+        public void AppendRow(List<SourceCell> row)
+        {
+            if (nextRow > MaxRows)
+                throw new InvalidDataException($"输出工作表「{Worksheet.Name}」超过 Excel 的 {MaxRows:N0} 行上限（含标题）。");
+            WriteRow(Worksheet, nextRow++, row);
+        }
     }
 }
 

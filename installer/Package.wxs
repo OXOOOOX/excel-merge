@@ -2,7 +2,7 @@
   <?define ShellClass = "{8D556655-8654-4D34-8B92-68A3AF659E98}" ?>
   <?define InstallationShellClass = "{BC3026D7-8A71-456F-ACE1-329595E4C69F}" ?>
   <Package Name="融合 Excel" Manufacturer="Excel Merge" Language="2052" Codepage="936"
-           Version="0.3.0" UpgradeCode="7A5F7C6A-1128-44A4-93C2-A73624E38D66" Scope="perUser">
+           Version="0.3.1" UpgradeCode="7A5F7C6A-1128-44A4-93C2-A73624E38D66" Scope="perUser">
     <MajorUpgrade DowngradeErrorMessage="已安装较新版本的融合 Excel。" />
     <MediaTemplate EmbedCab="yes" />
 
